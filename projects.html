@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0f172a">
+  <title>Projects · Dumindu Dulanjana</title>
+  <meta name="description" content="Projects built by Dumindu Dulanjana – ICT student from Sri Lanka.">
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,600;14..32,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+  <link rel="stylesheet" href="style.css?v=15">
+  <link rel="stylesheet" href="projects.css?v=1">
+</head>
+<body>
+
+  <nav class="navbar">
+    <div class="container nav-container">
+      <div class="logo">░Dumindu.D░</div>
+      <ul class="nav-links">
+        <li><a href="index.html#home">Home</a></li>
+        <li><a href="index.html#about">About</a></li>
+        <li><a href="index.html#gallery">Gallery</a></li>
+        <li><a href="index.html#skills">Skills</a></li>
+        <li><a href="index.html#qualifications">Qualifications</a></li>
+        <li><a href="projects.html" class="active">Projects</a></li>
+        <li><a href="index.html#contact">Contact</a></li>
+      </ul>
+      <div class="nav-right">
+        <div class="menu-btn" id="menu-btn">☰</div>
+      </div>
+    </div>
+  </nav>
+
+  <main>
+    <section class="page-hero">
+      <div class="container">
+        <a href="index.html" class="back-link"><i class="fas fa-arrow-left"></i> Back to home</a>
+        <h1>My <span>Projects</span></h1>
+        <p>Things I have built while learning ICT, networking and web development.</p>
+        <div class="filters" id="filters"></div>
+      </div>
+    </section>
+
+    <section class="projects">
+      <div class="container">
+        <div class="projects-grid" id="projects-grid"></div>
+        <div class="empty-box hidden" id="empty">
+          <i class="fas fa-folder-open"></i>
+          <h3 id="empty-title">No projects yet</h3>
+          <p id="empty-text">New projects will appear here soon.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="pmodal" id="pmodal" aria-hidden="true">
+    <div class="pmodal-box" role="dialog" aria-modal="true">
+      <button class="pmodal-close" id="pmodal-close" type="button" aria-label="Close"><i class="fas fa-xmark"></i></button>
+      <div id="pmodal-content"></div>
+    </div>
+  </div>
+
+  <footer class="footer">
+    <div class="container">
+      <p>© 2026 Dumindu Dulanjana — ICT portfolio</p>
+      <p id="footer-contact"><i class="fas fa-envelope"></i> dumindudulanjana999@gmail.com &nbsp;|&nbsp; <i class="fas fa-phone"></i> +94 76 605 1791</p>
+    </div>
+  </footer>
+
+  <script src="firebase-config.js"></script>
+  <script src="script.js?v=8"></script>
+  <script src="projects.js?v=1"></script>
+</body>
+</html>

@@ -30,9 +30,22 @@
     $("#setup-err").textContent = "Could not load Firebase libraries. Check your internet connection.";
     return;
   }
-  const app = fb.initializeApp(cfg);
-  const db = fb.getFirestore(app);
-  const auth = fb.getAuth(app);
+  if (location.protocol === "file:") {
+    show("setup");
+    $("#setup h1").textContent = "Open admin through a web server";
+    $("#setup-err").textContent = "Admin login does not work when the file is opened directly (file://). Open it through a web server instead, e.g. run  python -m http.server  in this folder and visit http://localhost:8000/admin.html (or use VS Code Live Server), or use your GitHub Pages URL.";
+    return;
+  }
+  let app, db, auth;
+  try {
+    app = fb.initializeApp(cfg);
+    db = fb.getFirestore(app);
+    auth = fb.getAuth(app);
+  } catch (e) {
+    show("setup");
+    $("#setup-err").textContent = "Firebase could not start: " + (e.code || e.message || e);
+    return;
+  }
   const CONTENT = () => fb.doc(db, "site", "content");
 
   /* ---------- Default content (what the site shows before you save anything) ---------- */
@@ -323,6 +336,103 @@
     catch (err) { toast("Failed: " + (err.message || err), true); }
   });
 
+  /* ---------- Projects (separate "projects" collection, one doc per project) ---------- */
+  let projs = [];
+  const urlOk = u => !u || /^https?:\/\//i.test(u);
+  const blankProject = () => ({ id: null, title: "", description: "", tags: "", liveUrl: "", codeUrl: "", year: String(new Date().getFullYear()), image: "", order: -Date.now() });
+
+  async function loadProjects() {
+    try {
+      const q = await fb.getDocs(fb.query(fb.collection(db, "projects"), fb.orderBy("order")));
+      projs = q.docs.map(d => {
+        const x = d.data();
+        return { id: d.id, title: x.title || "", description: x.description || "", tags: (x.tags || []).join(", "), liveUrl: x.liveUrl || "", codeUrl: x.codeUrl || "", year: x.year || "", image: x.image || "", order: x.order };
+      });
+    } catch (e) {
+      $("#pr-list").innerHTML = '<p class="hint" style="color:#fca5a5">Could not load projects: ' + esc(e.message || e) + '<br>Did you publish the updated firestore.rules?</p>';
+      return;
+    }
+    renderProjects();
+  }
+  function renderProjects() {
+    $("#pr-list").innerHTML = projs.map((p, i) => `
+      <div class="item" data-i="${i}">
+        <div class="item-head"><b>${esc(p.title || "New project")}${p.id ? "" : '<span class="unsaved">unsaved</span>'}</b>
+          <span class="acts">
+            <button type="button" data-a="up" title="Move up">↑</button>
+            <button type="button" data-a="down" title="Move down">↓</button>
+            <button type="button" data-a="del" class="danger" title="Delete">✕</button>
+          </span></div>
+        <div class="fields">
+          <label class="f"><span>Project title</span><input data-k="title" maxlength="100" value="${esc(p.title)}"></label>
+          <label class="f"><span>Year</span><input data-k="year" maxlength="10" value="${esc(p.year)}"></label>
+          <label class="f wide"><span>Description</span><textarea data-k="description" rows="4" maxlength="1500">${esc(p.description)}</textarea></label>
+          <label class="f wide"><span>Technologies (comma separated)</span><input data-k="tags" placeholder="HTML, CSS, JavaScript" value="${esc(p.tags)}"></label>
+          <label class="f"><span>Live demo link (optional)</span><input data-k="liveUrl" placeholder="https://..." value="${esc(p.liveUrl)}"></label>
+          <label class="f"><span>Source code link (optional)</span><input data-k="codeUrl" placeholder="https://github.com/..." value="${esc(p.codeUrl)}"></label>
+          <div class="fblock"><span>Cover image (optional)</span>
+            <div class="row">${p.image ? `<img class="pimg" src="${esc(p.image)}" alt="">` : ""}<input type="file" accept="image/*" data-img>${p.image ? '<button class="btn ghost" type="button" data-a="rmimg">Remove</button>' : ""}</div></div>
+        </div>
+        <div class="bar"><button class="btn" type="button" data-a="save"><i class="fas fa-floppy-disk"></i> Save project</button></div>
+      </div>`).join("") || '<p class="hint" style="color:var(--muted)">No projects yet. Click “Add project”.</p>';
+  }
+  async function saveProject(i) {
+    const p = projs[i];
+    if (!p.title.trim()) return toast("Project title is required.", true);
+    if (!urlOk(p.liveUrl.trim()) || !urlOk(p.codeUrl.trim())) return toast("Links must start with http:// or https://", true);
+    const data = {
+      title: p.title.trim().slice(0, 100), description: p.description.trim().slice(0, 1500),
+      tags: p.tags.split(",").map(t => t.trim()).filter(Boolean).slice(0, 8),
+      liveUrl: p.liveUrl.trim(), codeUrl: p.codeUrl.trim(), year: p.year.trim().slice(0, 10),
+      image: p.image || "", order: p.order
+    };
+    try {
+      if (p.id) await fb.setDoc(fb.doc(db, "projects", p.id), data);
+      else { const r = await fb.addDoc(fb.collection(db, "projects"), data); p.id = r.id; }
+      toast("Project saved ✓");
+      renderProjects();
+    } catch (e) {
+      toast(e.code === "permission-denied" ? "Permission denied – publish the updated firestore.rules with your admin UID." : "Save failed: " + (e.message || e), true);
+    }
+  }
+  $("#pr-add").addEventListener("click", () => { projs.unshift(blankProject()); renderProjects(); $("#pr-list .item input").focus(); });
+  $("#pr-list").addEventListener("input", e => {
+    const row = e.target.closest(".item"); if (!row || !e.target.dataset.k) return;
+    projs[+row.dataset.i][e.target.dataset.k] = e.target.value;
+    if (e.target.dataset.k === "title") {
+      const b = $(".item-head b", row), u = $(".unsaved", row);
+      b.textContent = e.target.value || "New project"; if (u) b.appendChild(u);
+    }
+  });
+  $("#pr-list").addEventListener("change", async e => {
+    if (!e.target.matches("[data-img]") || !e.target.files[0]) return;
+    const i = +e.target.closest(".item").dataset.i;
+    try { projs[i].image = await resizeImage(e.target.files[0]); renderProjects(); toast("Image added – press Save project."); }
+    catch (err) { toast("Could not read that image.", true); }
+  });
+  $("#pr-list").addEventListener("click", async e => {
+    const b = e.target.closest("button[data-a]"); if (!b) return;
+    const i = +b.closest(".item").dataset.i, p = projs[i], act = b.dataset.a;
+    if (act === "save") return saveProject(i);
+    if (act === "rmimg") { p.image = ""; return renderProjects(); }
+    try {
+      if (act === "del") {
+        if (!confirm("Delete this project permanently?")) return;
+        if (p.id) await fb.deleteDoc(fb.doc(db, "projects", p.id));
+        projs.splice(i, 1);
+      } else {
+        const j = act === "up" ? i - 1 : i + 1, q = projs[j];
+        if (!q) return;
+        if (!p.id || !q.id) return toast("Save the project first, then reorder.", true);
+        await fb.updateDoc(fb.doc(db, "projects", p.id), { order: q.order });
+        await fb.updateDoc(fb.doc(db, "projects", q.id), { order: p.order });
+        [p.order, q.order] = [q.order, p.order];
+        [projs[i], projs[j]] = [projs[j], projs[i]];
+      }
+      renderProjects();
+    } catch (err) { toast("Failed: " + (err.message || err), true); }
+  });
+
   /* ---------- Load everything ---------- */
   async function loadAll() {
     try {
@@ -337,6 +447,7 @@
       ["skills", "hobbies", "qualifications"].forEach(renderList);
       await loadGallery();
       await loadMessages();
+      await loadProjects();
     } catch (e) {
       toast("Could not load data: " + (e.message || e), true);
     }

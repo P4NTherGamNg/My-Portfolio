@@ -827,7 +827,7 @@ box-shadow:0 15px 30px rgba(37,99,235,.35);
     }
 
     .nav-links.active{
-        max-height:400px;
+        max-height:480px;
     }
 
     .nav-links li{

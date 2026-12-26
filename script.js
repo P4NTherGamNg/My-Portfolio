@@ -248,9 +248,8 @@ window.addEventListener("load",()=>{
 
     setTimeout(()=>{
 
-        document
-        .getElementById("preloader")
-        .classList.add("fade-out");
+        const pre=document.getElementById("preloader");
+        if(pre) pre.classList.add("fade-out");
 
     },1000);
 

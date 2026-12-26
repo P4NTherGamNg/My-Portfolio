@@ -69,6 +69,10 @@ nav.tabs button.on .badge{background:#fff;color:var(--blue2)}
 .msg .body{white-space:pre-wrap;word-break:break-word;margin-bottom:12px;font-size:.95rem}
 .msg .tag{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;background:var(--blue2);font-size:.7rem;font-weight:600;vertical-align:middle}
 .btn.danger:hover{border-color:var(--red);color:var(--red)}
+.fblock{grid-column:1/-1;margin-bottom:12px}
+.fblock>span{display:block;font-size:.8rem;color:var(--muted);margin-bottom:5px}
+.pimg{width:150px;aspect-ratio:16/10;object-fit:cover;border-radius:12px;border:1px solid var(--line);background:var(--bg)}
+.unsaved{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;background:#92400e;color:#fff;font-size:.7rem;font-weight:600;vertical-align:middle}
 @media(max-width:600px){main{padding:14px 14px 80px}.item,.card{padding:14px}}
 </style>
 </head>
@@ -104,6 +108,7 @@ nav.tabs button.on .badge{background:#fff;color:var(--blue2)}
     <button data-t="qualifications">Qualifications</button>
     <button data-t="hobbies">Hobbies</button>
     <button data-t="gallery">Gallery</button>
+    <button data-t="projects">Projects</button>
   </nav>
   <main>
     <section class="panel on" id="p-messages">
@@ -165,6 +170,13 @@ nav.tabs button.on .badge{background:#fff;color:var(--blue2)}
         <div class="err" id="g-status" style="color:var(--muted)"></div>
       </div>
       <div class="ggrid" id="g-grid"></div>
+    </section>
+
+    <section class="panel" id="p-projects">
+      <h2>Projects</h2>
+      <p class="hint">Shown on your Projects page (newest first). Each project is saved on its own: press <b>Save project</b> on its card.</p>
+      <div class="bar" style="margin:0 0 14px"><button class="btn" id="pr-add" type="button"><i class="fas fa-plus"></i> Add project</button></div>
+      <div id="pr-list"></div>
     </section>
   </main>
 </div>
